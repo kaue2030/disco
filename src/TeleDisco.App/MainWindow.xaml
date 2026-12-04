@@ -1,0 +1,837 @@
+<Window x:Class="TeleDisco.App.MainWindow"
+        xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        Title="TeleDisco — Telegram como HD"
+        Icon="pack://application:,,,/Assets/TeleDisco.ico"
+        Width="1040"
+        Height="680"
+        MinWidth="900"
+        MinHeight="600"
+        WindowStartupLocation="CenterScreen"
+        Background="{StaticResource WindowBgBrush}">
+
+    <Grid>
+        <Grid.ColumnDefinitions>
+            <ColumnDefinition Width="210" />
+            <ColumnDefinition Width="*" />
+        </Grid.ColumnDefinitions>
+
+        <!-- SIDEBAR ESQUERDA FIXA (210px) -->
+        <Border Grid.Column="0"
+                Background="{StaticResource SidebarBgBrush}"
+                BorderBrush="{StaticResource SidebarBorderBrush}"
+                BorderThickness="0,0,1,0"
+                Padding="16,22,16,18">
+            <DockPanel LastChildFill="True">
+                <!-- Topo: Logo + Título -->
+                <StackPanel DockPanel.Dock="Top" Orientation="Horizontal" VerticalAlignment="Center" Margin="2,0,0,26">
+                    <Control Width="38" Height="38" Template="{StaticResource TeleDiscoLogoTemplate}" />
+                    <StackPanel VerticalAlignment="Center" Margin="11,0,0,0">
+                        <TextBlock Text="TeleDisco" FontSize="15" FontWeight="Bold" Foreground="{StaticResource TextPrimaryBrush}" />
+                        <TextBlock Text="Telegram como HD" FontSize="11" Foreground="{StaticResource TextSecondaryBrush}" Margin="0,1,0,0" />
+                    </StackPanel>
+                </StackPanel>
+
+                <!-- Rodapé da Sidebar -->
+                <StackPanel DockPanel.Dock="Bottom">
+                    <!-- Conta conectada -->
+                    <StackPanel Margin="4,0,4,14"
+                                Visibility="{Binding Login.IsAuthenticated, Converter={StaticResource BoolToVis}}">
+                        <TextBlock Text="Conectado como" FontSize="11" Foreground="{StaticResource TextSecondaryBrush}" />
+                        <TextBlock Text="{Binding Login.AccountDisplayName}"
+                                   FontSize="13"
+                                   FontWeight="Bold"
+                                   Foreground="{StaticResource AmberBrush}"
+                                   TextTrimming="CharacterEllipsis"
+                                   Margin="0,2,0,0" />
+                    </StackPanel>
+
+                    <Border Height="1" Background="{StaticResource SidebarBorderBrush}" Margin="0,0,0,12" />
+
+                    <DockPanel Margin="4,0,4,0">
+                        <TextBlock Text="TeleDisco • 1 PB" FontSize="11.5" Foreground="{StaticResource TextSecondaryBrush}" VerticalAlignment="Center" />
+                        <Border DockPanel.Dock="Right"
+                                HorizontalAlignment="Right"
+                                Background="#1E1838"
+                                BorderBrush="#4C3B8F"
+                                BorderThickness="1"
+                                CornerRadius="8"
+                                Padding="6,2"
+                                Visibility="{Binding IsPortableMode, Converter={StaticResource BoolToVis}}">
+                            <TextBlock Text="Portátil" FontSize="10" FontWeight="SemiBold" Foreground="{StaticResource VioletBrush}" />
+                        </Border>
+                    </DockPanel>
+                </StackPanel>
+
+                <!-- Navegação Vertical (visível quando conectado) -->
+                <StackPanel Visibility="{Binding Login.IsAuthenticated, Converter={StaticResource BoolToVis}}">
+                    <RadioButton Style="{StaticResource SidebarNavRadio}"
+                                 GroupName="MainNav"
+                                 Content="Unidade"
+                                 IsChecked="{Binding IsUnidadeSelected, Mode=OneWay}"
+                                 Command="{Binding SelectSectionCommand}"
+                                 CommandParameter="Unidade" />
+                    <RadioButton Style="{StaticResource SidebarNavRadio}"
+                                 GroupName="MainNav"
+                                 Content="Sincronizar"
+                                 IsChecked="{Binding IsSincronizarSelected, Mode=OneWay}"
+                                 Command="{Binding SelectSectionCommand}"
+                                 CommandParameter="Sincronizar" />
+                    <RadioButton Style="{StaticResource SidebarNavRadio}"
+                                 GroupName="MainNav"
+                                 Content="Opções"
+                                 IsChecked="{Binding IsOpcoesSelected, Mode=OneWay}"
+                                 Command="{Binding SelectSectionCommand}"
+                                 CommandParameter="Opcoes" />
+                    <RadioButton Style="{StaticResource SidebarNavRadio}"
+                                 GroupName="MainNav"
+                                 Content="Registro"
+                                 IsChecked="{Binding IsRegistroSelected, Mode=OneWay}"
+                                 Command="{Binding SelectSectionCommand}"
+                                 CommandParameter="Registro" />
+                </StackPanel>
+            </DockPanel>
+        </Border>
+
+        <!-- ÁREA PRINCIPAL DE CONTEÚDO -->
+        <Grid Grid.Column="1" Margin="32,26,32,22">
+            <Grid.RowDefinitions>
+                <RowDefinition Height="*" />
+                <RowDefinition Height="Auto" />
+            </Grid.RowDefinitions>
+
+            <!-- ================================================================= -->
+            <!-- TELA DE LOGIN DEDICADA (visível quando !Login.IsAuthenticated)     -->
+            <!-- ================================================================= -->
+            <ScrollViewer Grid.Row="0"
+                          VerticalScrollBarVisibility="Auto"
+                          Visibility="{Binding Login.IsNotAuthenticated, Converter={StaticResource BoolToVis}}">
+                <StackPanel DataContext="{Binding Login}" MaxWidth="720" HorizontalAlignment="Left" Width="700">
+                    <!-- Título grande: Entrar no Telegram -->
+                    <StackPanel Orientation="Horizontal" Margin="0,4,0,8">
+                        <TextBlock Text="Entrar no " FontSize="30" FontWeight="Bold" Foreground="{StaticResource TextPrimaryBrush}" />
+                        <TextBlock Text="Telegram" FontSize="30" FontWeight="Bold" Foreground="{StaticResource VioletBrush}" />
+                    </StackPanel>
+
+                    <TextBlock Text="Depois do login é tudo automático: o canal privado Armazenamento é criado na sua conta e a unidade de 1 PB é montada."
+                               TextWrapping="Wrap"
+                               FontSize="13.5"
+                               Foreground="{StaticResource TextSecondaryBrush}"
+                               Margin="0,0,0,22" />
+
+                    <!-- Estado 1: Restaurando sessão salva -->
+                    <Border Style="{StaticResource CardBorder}"
+                            Visibility="{Binding IsRestoringSession, Converter={StaticResource BoolToVis}}">
+                        <StackPanel>
+                            <TextBlock Text="Entrando na sua conta..." FontSize="17" FontWeight="SemiBold" Foreground="{StaticResource VioletBrush}" />
+                            <TextBlock Text="Usando o login salvo. Não precisa escanear de novo."
+                                       FontSize="13"
+                                       Foreground="{StaticResource TextSecondaryBrush}"
+                                       Margin="0,6,0,18" />
+
+                            <ProgressBar IsIndeterminate="True" Height="6" Margin="0,0,0,20" />
+
+                            <Button Content="Entrar com outra conta"
+                                    Style="{StaticResource SecondaryButton}"
+                                    HorizontalAlignment="Left"
+                                    Command="{Binding CancelRestoreAndSwitchAccountCommand}" />
+                        </StackPanel>
+                    </Border>
+
+                    <!-- Estado 2: Login Normal (QR Code | Telefone) -->
+                    <StackPanel Visibility="{Binding IsNotRestoringSession, Converter={StaticResource BoolToVis}}">
+                        <!-- Barra seletora em pílulas + botão credenciais -->
+                        <DockPanel Margin="0,0,0,16">
+                            <Border Background="{StaticResource PillTrackBrush}"
+                                    BorderBrush="{StaticResource CardBorderBrush}"
+                                    BorderThickness="1"
+                                    CornerRadius="10"
+                                    Padding="4">
+                                <StackPanel Orientation="Horizontal">
+                                    <RadioButton Style="{StaticResource LoginModePill}"
+                                                 GroupName="LoginMode"
+                                                 Content="QR Code"
+                                                 IsChecked="{Binding IsQrMode, Mode=OneWay}"
+                                                 Command="{Binding SelectQrModeCommand}" />
+                                    <RadioButton Style="{StaticResource LoginModePill}"
+                                                 GroupName="LoginMode"
+                                                 Content="Telefone"
+                                                 IsChecked="{Binding IsPhoneMode, Mode=OneWay}"
+                                                 Command="{Binding SelectPhoneModeCommand}" />
+                                </StackPanel>
+                            </Border>
+
+                            <Button DockPanel.Dock="Right"
+                                    HorizontalAlignment="Right"
+                                    VerticalAlignment="Center"
+                                    Content="Configurar API ID/Hash"
+                                    Style="{StaticResource LinkButton}"
+                                    Command="{Binding ToggleCredentialsCommand}" />
+                        </DockPanel>
+
+                        <!-- Card expansível de Credenciais API -->
+                        <Border Style="{StaticResource CardBorder}"
+                                Margin="0,0,0,16"
+                                Visibility="{Binding IsCredentialsExpanded, Converter={StaticResource BoolToVis}}">
+                            <StackPanel>
+                                <DockPanel Margin="0,0,0,12">
+                                    <TextBlock Text="Credenciais da API Telegram" FontSize="15" FontWeight="SemiBold" Foreground="{StaticResource VioletBrush}" VerticalAlignment="Center" />
+                                    <Button DockPanel.Dock="Right"
+                                            HorizontalAlignment="Right"
+                                            Content="Obter grátis em my.telegram.org ↗"
+                                            Style="{StaticResource LinkButton}"
+                                            Command="{Binding OpenMyTelegramCommand}" />
+                                </DockPanel>
+
+                                <Grid>
+                                    <Grid.ColumnDefinitions>
+                                        <ColumnDefinition Width="170" />
+                                        <ColumnDefinition Width="12" />
+                                        <ColumnDefinition Width="*" />
+                                        <ColumnDefinition Width="12" />
+                                        <ColumnDefinition Width="Auto" />
+                                    </Grid.ColumnDefinitions>
+
+                                    <StackPanel Grid.Column="0">
+                                        <TextBlock Text="API ID" FontSize="12" Foreground="{StaticResource TextSecondaryBrush}" Margin="0,0,0,5" />
+                                        <TextBox Text="{Binding ApiIdText, UpdateSourceTrigger=PropertyChanged}" Tag="Ex.: 12345678" />
+                                    </StackPanel>
+
+                                    <StackPanel Grid.Column="2">
+                                        <TextBlock Text="API Hash (cifrado com DPAPI)" FontSize="12" Foreground="{StaticResource TextSecondaryBrush}" Margin="0,0,0,5" />
+                                        <TextBox Text="{Binding ApiHash, UpdateSourceTrigger=PropertyChanged}" Tag="32 caracteres hexadecimais" />
+                                    </StackPanel>
+
+                                    <Button Grid.Column="4"
+                                            Content="Salvar"
+                                            VerticalAlignment="Bottom"
+                                            Style="{StaticResource PrimaryButton}"
+                                            Command="{Binding SaveCredentialsCommand}" />
+                                </Grid>
+                            </StackPanel>
+                        </Border>
+
+                        <!-- Aba QR Code -->
+                        <Border Style="{StaticResource CardBorder}"
+                                Visibility="{Binding IsQrMode, Converter={StaticResource BoolToVis}}">
+                            <Grid>
+                                <Grid.ColumnDefinitions>
+                                    <ColumnDefinition Width="Auto" />
+                                    <ColumnDefinition Width="28" />
+                                    <ColumnDefinition Width="*" />
+                                </Grid.ColumnDefinitions>
+
+                                <!-- Container branco arredondado do QR -->
+                                <StackPanel Grid.Column="0" HorizontalAlignment="Center">
+                                    <Border Background="#FFFFFF"
+                                            Width="220"
+                                            Height="220"
+                                            CornerRadius="14"
+                                            Padding="14">
+                                        <Grid>
+                                            <Image Source="{Binding QrCodeImage}"
+                                                   Stretch="Uniform"
+                                                   Visibility="{Binding HasQrCodeImage, Converter={StaticResource BoolToVis}}" />
+                                            <TextBlock Text="Clique em Gerar QR Code"
+                                                       Foreground="#475569"
+                                                       FontSize="12.5"
+                                                       FontWeight="SemiBold"
+                                                       HorizontalAlignment="Center"
+                                                       VerticalAlignment="Center"
+                                                       TextAlignment="Center"
+                                                       TextWrapping="Wrap"
+                                                       Visibility="{Binding HasNoQrCodeImage, Converter={StaticResource BoolToVis}}" />
+                                        </Grid>
+                                    </Border>
+
+                                    <Button Content="Gerar QR Code"
+                                            Style="{StaticResource PrimaryButton}"
+                                            Margin="0,12,0,0"
+                                            Command="{Binding StartQrLoginCommand}" />
+                                </StackPanel>
+
+                                <!-- Passos 1, 2, 3 -->
+                                <StackPanel Grid.Column="2" VerticalAlignment="Center">
+                                    <TextBlock Text="Escaneie com o celular" FontSize="16" FontWeight="SemiBold" Foreground="{StaticResource VioletBrush}" Margin="0,0,0,14" />
+
+                                    <StackPanel Orientation="Horizontal" Margin="0,0,0,10">
+                                        <TextBlock Text="1." FontWeight="Bold" Foreground="{StaticResource AmberBrush}" Width="22" />
+                                        <TextBlock Text="Abra o Telegram no seu celular." TextWrapping="Wrap" />
+                                    </StackPanel>
+
+                                    <StackPanel Orientation="Horizontal" Margin="0,0,0,10">
+                                        <TextBlock Text="2." FontWeight="Bold" Foreground="{StaticResource AmberBrush}" Width="22" />
+                                        <TextBlock Text="Vá em Configurações → Dispositivos → Conectar Desktop." TextWrapping="Wrap" />
+                                    </StackPanel>
+
+                                    <StackPanel Orientation="Horizontal" Margin="0,0,0,14">
+                                        <TextBlock Text="3." FontWeight="Bold" Foreground="{StaticResource AmberBrush}" Width="22" />
+                                        <TextBlock Text="Aponte a câmera para o QR Code ao lado." TextWrapping="Wrap" />
+                                    </StackPanel>
+
+                                    <TextBlock Text="{Binding QrHintText}" FontSize="12" Foreground="{StaticResource TextSecondaryBrush}" TextWrapping="Wrap" />
+
+                                    <!-- Campo 2FA caso o QR exija senha em duas etapas -->
+                                    <StackPanel Margin="0,16,0,0"
+                                                Visibility="{Binding IsTwoFactorStepVisible, Converter={StaticResource BoolToVis}}">
+                                        <TextBlock Text="Senha da Verificação em Duas Etapas (2FA)" FontSize="12" FontWeight="SemiBold" Foreground="{StaticResource AmberBrush}" Margin="0,0,0,6" />
+                                        <DockPanel>
+                                            <Button DockPanel.Dock="Right" Content="Confirmar 2FA" Style="{StaticResource PrimaryButton}" Command="{Binding SubmitTwoFactorCommand}" Margin="10,0,0,0" />
+                                            <PasswordBox x:Name="QrTwoFactorPasswordBox" PasswordChanged="TwoFactorPasswordBox_OnPasswordChanged" />
+                                        </DockPanel>
+                                    </StackPanel>
+                                </StackPanel>
+                            </Grid>
+                        </Border>
+
+                        <!-- Aba Telefone -->
+                        <Border Style="{StaticResource CardBorder}"
+                                Visibility="{Binding IsPhoneMode, Converter={StaticResource BoolToVis}}">
+                            <StackPanel>
+                                <TextBlock Text="Seu número" FontSize="16" FontWeight="SemiBold" Foreground="{StaticResource VioletBrush}" Margin="0,0,0,12" />
+
+                                <TextBlock Text="Seu número do Telegram (com DDD)" FontSize="12.5" Foreground="{StaticResource TextSecondaryBrush}" Margin="0,0,0,6" />
+                                <DockPanel Margin="0,0,0,14">
+                                    <Button DockPanel.Dock="Right" Content="Enviar código" Style="{StaticResource PrimaryButton}" Command="{Binding StartPhoneLoginCommand}" Margin="10,0,0,0" />
+                                    <TextBox Text="{Binding PhoneNumber, UpdateSourceTrigger=PropertyChanged}" Tag="+55 00 00000-0000" />
+                                </DockPanel>
+
+                                <StackPanel Margin="0,0,0,14" Visibility="{Binding IsCodeStepVisible, Converter={StaticResource BoolToVis}}">
+                                    <TextBlock Text="Código de verificação recebido no Telegram" FontSize="12.5" Foreground="{StaticResource TextSecondaryBrush}" Margin="0,0,0,6" />
+                                    <DockPanel>
+                                        <Button DockPanel.Dock="Right" Content="Confirmar código" Style="{StaticResource PrimaryButton}" Command="{Binding SubmitCodeCommand}" Margin="10,0,0,0" />
+                                        <TextBox Text="{Binding VerificationCode, UpdateSourceTrigger=PropertyChanged}" Tag="Digite os dígitos recebidos" />
+                                    </DockPanel>
+                                </StackPanel>
+
+                                <StackPanel Visibility="{Binding IsTwoFactorStepVisible, Converter={StaticResource BoolToVis}}">
+                                    <TextBlock Text="Senha da Verificação em Duas Etapas (2FA)" FontSize="12.5" FontWeight="SemiBold" Foreground="{StaticResource AmberBrush}" Margin="0,0,0,6" />
+                                    <DockPanel>
+                                        <Button DockPanel.Dock="Right" Content="Confirmar 2FA" Style="{StaticResource PrimaryButton}" Command="{Binding SubmitTwoFactorCommand}" Margin="10,0,0,0" />
+                                        <PasswordBox x:Name="TwoFactorPasswordBox" PasswordChanged="TwoFactorPasswordBox_OnPasswordChanged" />
+                                    </DockPanel>
+                                </StackPanel>
+                            </StackPanel>
+                        </Border>
+
+                        <TextBlock Text="{Binding StatusMessage}"
+                                   FontSize="12.5"
+                                   Foreground="{StaticResource TextSecondaryBrush}"
+                                   TextWrapping="Wrap"
+                                   Margin="2,12,0,0" />
+                    </StackPanel>
+                </StackPanel>
+            </ScrollViewer>
+
+            <!-- ================================================================= -->
+            <!-- ÁREA AUTENTICADA (4 Seções da Sidebar)                             -->
+            <!-- ================================================================= -->
+            <Grid Grid.Row="0" Visibility="{Binding Login.IsAuthenticated, Converter={StaticResource BoolToVis}}">
+
+                <!-- SEÇÃO 1: UNIDADE -->
+                <ScrollViewer VerticalScrollBarVisibility="Auto"
+                              Visibility="{Binding IsUnidadeSelected, Converter={StaticResource BoolToVis}}">
+                    <StackPanel>
+                        <!-- Hero Card da Unidade -->
+                        <Border Background="{StaticResource HeroCardBrush}"
+                                BorderBrush="{StaticResource HeroBorderBrush}"
+                                BorderThickness="1.2"
+                                CornerRadius="14"
+                                Padding="24"
+                                Margin="0,0,0,16">
+
+                            <Grid>
+                                <Grid.ColumnDefinitions>
+                                    <ColumnDefinition Width="Auto" />
+                                    <ColumnDefinition Width="20" />
+                                    <ColumnDefinition Width="*" />
+                                    <ColumnDefinition Width="22" />
+                                    <ColumnDefinition Width="195" />
+                                </Grid.ColumnDefinitions>
+
+                                <!-- Logo 72x72 -->
+                                <Control Grid.Column="0"
+                                         Width="72"
+                                         Height="72"
+                                         VerticalAlignment="Center"
+                                         Template="{StaticResource TeleDiscoLogoTemplate}" />
+
+                                <!-- Título + subtítulo + barra horizontal -->
+                                <StackPanel Grid.Column="2" VerticalAlignment="Center">
+                                    <TextBlock Text="{Binding DriveTitleDisplay}" FontSize="26" FontWeight="Bold" Foreground="{StaticResource TextPrimaryBrush}" />
+                                    <TextBlock Text="{Binding HeroSubtitle}"
+                                               FontSize="13"
+                                               Foreground="{StaticResource TextSecondaryBrush}"
+                                               TextWrapping="Wrap"
+                                               Margin="0,4,0,14" />
+
+                                    <!-- Barra gradiente montada / inativa desmontada -->
+                                    <Grid Height="6" Margin="0,0,0,7">
+                                        <Border Background="#25233A" CornerRadius="3" />
+                                        <Border Background="{StaticResource ProgressGradientBrush}"
+                                                CornerRadius="3"
+                                                Visibility="{Binding IsMounted, Converter={StaticResource BoolToVis}}" />
+                                    </Grid>
+
+                                    <TextBlock Text="{Binding HeroUsageSummary}" FontSize="12" Foreground="{StaticResource TextSecondaryBrush}" />
+                                </StackPanel>
+
+                                <!-- Controles à direita (Width=195) -->
+                                <StackPanel Grid.Column="4" VerticalAlignment="Center">
+                                    <Grid Margin="0,0,0,10">
+                                        <Grid.ColumnDefinitions>
+                                            <ColumnDefinition Width="Auto" />
+                                            <ColumnDefinition Width="10" />
+                                            <ColumnDefinition Width="*" />
+                                        </Grid.ColumnDefinitions>
+                                        <TextBlock Grid.Column="0" Text="Letra" FontSize="12.5" Foreground="{StaticResource TextSecondaryBrush}" VerticalAlignment="Center" />
+                                        <ComboBox Grid.Column="2"
+                                                  ItemsSource="{Binding AvailableDriveLetters}"
+                                                  SelectedItem="{Binding SelectedDriveLetter}"
+                                                  ItemStringFormat="{}{0}:" />
+                                    </Grid>
+
+                                    <Button Content="Montar"
+                                            Style="{StaticResource PrimaryButton}"
+                                            Command="{Binding MountCommand}"
+                                            Visibility="{Binding IsNotMounted, Converter={StaticResource BoolToVis}}" />
+
+                                    <Button Content="Abrir no Explorador"
+                                            Style="{StaticResource SecondaryButton}"
+                                            Command="{Binding OpenExplorerCommand}"
+                                            Margin="0,0,0,8"
+                                            Visibility="{Binding IsMounted, Converter={StaticResource BoolToVis}}" />
+
+                                    <Button Content="Desmontar"
+                                            Style="{StaticResource SecondaryButton}"
+                                            Command="{Binding UnmountCommand}"
+                                            Visibility="{Binding IsMounted, Converter={StaticResource BoolToVis}}" />
+                                </StackPanel>
+                            </Grid>
+                        </Border>
+
+                        <!-- 4 KPI Cards -->
+                        <UniformGrid Columns="4" Margin="0,0,0,16">
+                            <Border Style="{StaticResource CardBorder}" Margin="0,0,12,0" Padding="18,16">
+                                <StackPanel>
+                                    <TextBlock Text="{Binding FileCountFormatted}" FontSize="24" FontWeight="Bold" Foreground="{StaticResource AmberBrush}" />
+                                    <TextBlock Text="arquivos" FontSize="12" Foreground="{StaticResource TextSecondaryBrush}" Margin="0,3,0,0" />
+                                </StackPanel>
+                            </Border>
+                            <Border Style="{StaticResource CardBorder}" Margin="0,0,12,0" Padding="18,16">
+                                <StackPanel>
+                                    <TextBlock Text="{Binding FolderCountFormatted}" FontSize="24" FontWeight="Bold" Foreground="{StaticResource AmberBrush}" />
+                                    <TextBlock Text="pastas" FontSize="12" Foreground="{StaticResource TextSecondaryBrush}" Margin="0,3,0,0" />
+                                </StackPanel>
+                            </Border>
+                            <Border Style="{StaticResource CardBorder}" Margin="0,0,12,0" Padding="18,16">
+                                <StackPanel>
+                                    <TextBlock Text="{Binding TotalStorageText}" FontSize="24" FontWeight="Bold" Foreground="{StaticResource AmberBrush}" />
+                                    <TextBlock Text="no Telegram" FontSize="12" Foreground="{StaticResource TextSecondaryBrush}" Margin="0,3,0,0" />
+                                </StackPanel>
+                            </Border>
+                            <Border Style="{StaticResource CardBorder}" Padding="18,16">
+                                <StackPanel>
+                                    <TextBlock Text="{Binding ModeDisplayText}" FontSize="24" FontWeight="Bold" Foreground="{StaticResource AmberBrush}" />
+                                    <TextBlock Text="modo" FontSize="12" Foreground="{StaticResource TextSecondaryBrush}" Margin="0,3,0,0" />
+                                </StackPanel>
+                            </Border>
+                        </UniformGrid>
+
+                        <!-- Card de Transferências -->
+                        <Border Style="{StaticResource CardBorder}" DataContext="{Binding Transfers}">
+                            <StackPanel>
+                                <DockPanel Margin="0,0,0,12">
+                                    <TextBlock Text="Transferências" FontSize="15" FontWeight="SemiBold" Foreground="{StaticResource VioletBrush}" VerticalAlignment="Center" />
+                                    <StackPanel DockPanel.Dock="Right"
+                                                Orientation="Horizontal"
+                                                HorizontalAlignment="Right"
+                                                Visibility="{Binding HasJobs, Converter={StaticResource BoolToVis}}">
+                                        <Button Content="Pausar" Style="{StaticResource SecondaryButton}" Padding="10,5" FontSize="12" Command="{Binding PauseCommand}" Margin="0,0,6,0" />
+                                        <Button Content="Retomar" Style="{StaticResource SecondaryButton}" Padding="10,5" FontSize="12" Command="{Binding ResumeCommand}" />
+                                    </StackPanel>
+                                </DockPanel>
+
+                                <!-- Banner FloodWait -->
+                                <Border Background="#2B1D08"
+                                        BorderBrush="{StaticResource AmberDeepBrush}"
+                                        BorderThickness="1"
+                                        CornerRadius="8"
+                                        Padding="12,8"
+                                        Margin="0,0,0,12"
+                                        Visibility="{Binding HasFloodWait, Converter={StaticResource BoolToVis}}">
+                                    <TextBlock Text="{Binding FloodWaitBanner}" Foreground="{StaticResource AmberBrush}" FontSize="12.5" FontWeight="SemiBold" />
+                                </Border>
+
+                                <TextBlock Text="Nenhuma transferência em andamento."
+                                           FontSize="13"
+                                           Foreground="{StaticResource TextSecondaryBrush}"
+                                           Visibility="{Binding HasNoJobs, Converter={StaticResource BoolToVis}}" />
+
+                                <ItemsControl ItemsSource="{Binding Jobs}" Visibility="{Binding HasJobs, Converter={StaticResource BoolToVis}}">
+                                    <ItemsControl.ItemTemplate>
+                                        <DataTemplate>
+                                            <StackPanel Margin="0,0,0,12">
+                                                <DockPanel Margin="0,0,0,5">
+                                                    <TextBlock Text="{Binding ActionLabel}"
+                                                               Foreground="{StaticResource VioletBrush}"
+                                                               FontSize="12.5"
+                                                               FontWeight="SemiBold"
+                                                               Margin="0,0,10,0" />
+                                                    <TextBlock DockPanel.Dock="Right"
+                                                               Text="{Binding ProgressSummary}"
+                                                               Foreground="{StaticResource TextSecondaryBrush}"
+                                                               FontSize="12"
+                                                               Margin="10,0,0,0" />
+                                                    <TextBlock Text="{Binding FileName}"
+                                                               Foreground="{StaticResource TextPrimaryBrush}"
+                                                               FontSize="13"
+                                                               TextTrimming="CharacterEllipsis" />
+                                                </DockPanel>
+                                                <ProgressBar Height="5" Minimum="0" Maximum="100" Value="{Binding ProgressPercent, Mode=OneWay}" />
+                                            </StackPanel>
+                                        </DataTemplate>
+                                    </ItemsControl.ItemTemplate>
+                                </ItemsControl>
+                            </StackPanel>
+                        </Border>
+                    </StackPanel>
+                </ScrollViewer>
+
+                <!-- SEÇÃO 2: SINCRONIZAR -->
+                <ScrollViewer VerticalScrollBarVisibility="Auto"
+                              Visibility="{Binding IsSincronizarSelected, Converter={StaticResource BoolToVis}}">
+                    <StackPanel>
+                        <TextBlock Text="Sincronizar" FontSize="28" FontWeight="Bold" Margin="0,0,0,18" />
+
+                        <!-- Card 1: Pastas na unidade -->
+                        <Border Style="{StaticResource CardBorder}" Margin="0,0,0,16">
+                            <StackPanel>
+                                <DockPanel Margin="0,0,0,14">
+                                    <TextBlock Text="Pastas na unidade" FontSize="15.5" FontWeight="SemiBold" Foreground="{StaticResource VioletBrush}" VerticalAlignment="Center" />
+                                    <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" HorizontalAlignment="Right">
+                                        <Button Content="Buscar mudanças agora" Style="{StaticResource SecondaryButton}" Command="{Binding SyncNowAndPullCommand}" Margin="0,0,8,0" />
+                                        <Button Content="Reconstruir índice" Style="{StaticResource SecondaryButton}" Command="{Binding RebuildIndexCommand}" />
+                                    </StackPanel>
+                                </DockPanel>
+
+                                <TextBlock Text="Nenhuma pasta criada ainda. Crie pastas normalmente dentro da unidade no Explorador."
+                                           FontSize="13"
+                                           Foreground="{StaticResource TextSecondaryBrush}"
+                                           Visibility="{Binding HasNoRootFolders, Converter={StaticResource BoolToVis}}" />
+
+                                <ItemsControl ItemsSource="{Binding RootFolders}" Visibility="{Binding HasRootFolders, Converter={StaticResource BoolToVis}}">
+                                    <ItemsControl.ItemTemplate>
+                                        <DataTemplate>
+                                            <Border Background="{StaticResource InputBgBrush}"
+                                                    BorderBrush="{StaticResource CardBorderBrush}"
+                                                    BorderThickness="1"
+                                                    CornerRadius="8"
+                                                    Padding="14,10"
+                                                    Margin="0,0,0,8">
+                                                <DockPanel>
+                                                    <TextBlock DockPanel.Dock="Right"
+                                                               Text="{Binding SummaryText}"
+                                                               Foreground="{StaticResource TextSecondaryBrush}"
+                                                               FontSize="12.5"
+                                                               VerticalAlignment="Center" />
+                                                    <TextBlock Text="{Binding Name}"
+                                                               FontSize="13.5"
+                                                               FontWeight="SemiBold"
+                                                               VerticalAlignment="Center" />
+                                                </DockPanel>
+                                            </Border>
+                                        </DataTemplate>
+                                    </ItemsControl.ItemTemplate>
+                                </ItemsControl>
+                            </StackPanel>
+                        </Border>
+
+                        <!-- Card 2: Fora da unidade (Lixeira Segura) -->
+                        <Border Style="{StaticResource CardBorder}" Margin="0,0,0,16" DataContext="{Binding Transfers}">
+                            <StackPanel>
+                                <DockPanel Margin="0,0,0,12">
+                                    <StackPanel>
+                                        <TextBlock Text="Fora da unidade" FontSize="15.5" FontWeight="SemiBold" Foreground="{StaticResource VioletBrush}" />
+                                        <TextBlock Text="{Binding TrashStatusMessage}" FontSize="12" Foreground="{StaticResource TextSecondaryBrush}" Margin="0,2,0,0" />
+                                    </StackPanel>
+                                    <Button DockPanel.Dock="Right"
+                                            HorizontalAlignment="Right"
+                                            VerticalAlignment="Center"
+                                            Content="Esvaziar lixeira"
+                                            Style="{StaticResource SecondaryButton}"
+                                            Command="{Binding EmptyTrashCommand}" />
+                                </DockPanel>
+
+                                <TextBlock Text="Nenhum arquivo fora da unidade."
+                                           FontSize="13"
+                                           Foreground="{StaticResource TextSecondaryBrush}"
+                                           Visibility="{Binding HasNoTrashItems, Converter={StaticResource BoolToVis}}" />
+
+                                <ItemsControl ItemsSource="{Binding TrashEntries}" Visibility="{Binding HasTrashItems, Converter={StaticResource BoolToVis}}">
+                                    <ItemsControl.ItemTemplate>
+                                        <DataTemplate>
+                                            <Border Background="{StaticResource InputBgBrush}"
+                                                    BorderBrush="{StaticResource CardBorderBrush}"
+                                                    BorderThickness="1"
+                                                    CornerRadius="8"
+                                                    Padding="14,10"
+                                                    Margin="0,0,0,8">
+                                                <DockPanel>
+                                                    <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" VerticalAlignment="Center">
+                                                        <TextBlock Text="fora da unidade"
+                                                                   FontSize="12"
+                                                                   Foreground="{StaticResource TextSecondaryBrush}"
+                                                                   VerticalAlignment="Center"
+                                                                   Margin="0,0,12,0" />
+                                                        <Button Content="Trazer de volta"
+                                                                Style="{StaticResource SecondaryButton}"
+                                                                Padding="12,6"
+                                                                FontSize="12"
+                                                                Command="{Binding DataContext.Transfers.RestoreTrashItemCommand, RelativeSource={RelativeSource AncestorType=Window}}"
+                                                                CommandParameter="{Binding Id}" />
+                                                    </StackPanel>
+                                                    <TextBlock Text="{Binding OriginalPath}"
+                                                               FontSize="13"
+                                                               VerticalAlignment="Center"
+                                                               TextTrimming="CharacterEllipsis"
+                                                               Margin="0,0,12,0" />
+                                                </DockPanel>
+                                            </Border>
+                                        </DataTemplate>
+                                    </ItemsControl.ItemTemplate>
+                                </ItemsControl>
+                            </StackPanel>
+                        </Border>
+
+                        <!-- Card 3: Outros computadores -->
+                        <Border Style="{StaticResource CardBorder}">
+                            <StackPanel>
+                                <DockPanel Margin="0,0,0,8">
+                                    <TextBlock Text="Outros computadores" FontSize="15.5" FontWeight="SemiBold" Foreground="{StaticResource VioletBrush}" />
+                                    <TextBlock DockPanel.Dock="Right"
+                                               HorizontalAlignment="Right"
+                                               Text="{Binding IndexRevision, StringFormat=revisão #{0}}"
+                                               FontSize="12"
+                                               FontWeight="SemiBold"
+                                               Foreground="{StaticResource AmberBrush}" />
+                                </DockPanel>
+                                <TextBlock TextWrapping="Wrap"
+                                           FontSize="13"
+                                           Foreground="{StaticResource TextSecondaryBrush}"
+                                           LineHeight="20"
+                                           Text="Para acessar seus arquivos em outro computador, copie a pasta portátil do TeleDisco e entre com a mesma conta do Telegram. O índice mais recente salvo no canal privado é baixado automaticamente — e você pode clicar em 'Buscar mudanças agora' sempre que quiser atualizar." />
+                            </StackPanel>
+                        </Border>
+                    </StackPanel>
+                </ScrollViewer>
+
+                <!-- SEÇÃO 3: OPÇÕES -->
+                <ScrollViewer VerticalScrollBarVisibility="Auto"
+                              Visibility="{Binding IsOpcoesSelected, Converter={StaticResource BoolToVis}}">
+                    <StackPanel>
+                        <TextBlock Text="Opções" FontSize="28" FontWeight="Bold" Margin="0,0,0,18" />
+
+                        <!-- Card 1: Configurações gerais + Dependências -->
+                        <Border Style="{StaticResource CardBorder}" Margin="0,0,0,16">
+                            <StackPanel>
+                                <CheckBox Content="Montar a unidade automaticamente ao abrir"
+                                          IsChecked="{Binding AutoMountOnStartup}"
+                                          Margin="0,0,0,12" />
+
+                                <CheckBox Content="Iniciar com o Windows (minimizado na bandeja)"
+                                          IsChecked="{Binding StartWithWindows}"
+                                          Margin="0,0,0,18" />
+
+                                <StackPanel Margin="0,0,0,16">
+                                    <TextBlock Text="Cache local máximo (GB)" FontSize="13" FontWeight="SemiBold" Margin="0,0,0,6" />
+                                    <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
+                                        <TextBox Width="96" Text="{Binding CacheMaxSizeGbText, UpdateSourceTrigger=PropertyChanged}" Tag="10" />
+                                        <TextBlock Text="Arquivos recentes ficam em cache local para abrir mais rápido (entre 1 e 500 GB)."
+                                                   FontSize="12"
+                                                   Foreground="{StaticResource TextSecondaryBrush}"
+                                                   VerticalAlignment="Center"
+                                                   Margin="12,0,0,0" />
+                                    </StackPanel>
+                                </StackPanel>
+
+                                <StackPanel Margin="0,0,0,18">
+                                    <TextBlock Text="Local do cache (opcional — outra unidade)" FontSize="13" FontWeight="SemiBold" Margin="0,0,0,6" />
+                                    <Grid>
+                                        <Grid.ColumnDefinitions>
+                                            <ColumnDefinition Width="*" />
+                                            <ColumnDefinition Width="8" />
+                                            <ColumnDefinition Width="Auto" />
+                                            <ColumnDefinition Width="8" />
+                                            <ColumnDefinition Width="Auto" />
+                                        </Grid.ColumnDefinitions>
+                                        <TextBox Grid.Column="0"
+                                                 Text="{Binding CustomCacheDirectoryText, UpdateSourceTrigger=PropertyChanged}"
+                                                 Tag="{Binding DefaultCacheDirectoryPlaceholder}" />
+                                        <Button Grid.Column="2"
+                                                Content="Escolher pasta..."
+                                                Style="{StaticResource SecondaryButton}"
+                                                Padding="12,7"
+                                                Command="{Binding BrowseCacheDirectoryCommand}" />
+                                        <Button Grid.Column="4"
+                                                Content="Padrão"
+                                                Style="{StaticResource SecondaryButton}"
+                                                Padding="12,7"
+                                                Command="{Binding ResetCacheDirectoryCommand}" />
+                                    </Grid>
+                                    <TextBlock Text="{Binding EffectiveCacheDirectoryDisplay}"
+                                               FontSize="11.5"
+                                               Foreground="{StaticResource VioletBrush}"
+                                               TextTrimming="CharacterEllipsis"
+                                               Margin="0,5,0,2" />
+                                    <TextBlock Text="Escolha outra unidade (ex.: D:\) para não ocupar espaço no disco C:. A mudança passa a valer na próxima montagem."
+                                               FontSize="11.5"
+                                               Foreground="{StaticResource TextSecondaryBrush}"
+                                               TextWrapping="Wrap" />
+                                </StackPanel>
+
+                                <Border Height="1" Background="{StaticResource CardBorderBrush}" Margin="0,0,0,16" />
+
+                                <!-- Subseção Dependências -->
+                                <TextBlock Text="Dependências do sistema" FontSize="14.5" FontWeight="SemiBold" Foreground="{StaticResource VioletBrush}" Margin="0,0,0,10" />
+
+                                <DockPanel Margin="0,0,0,8">
+                                    <Button DockPanel.Dock="Right"
+                                            Content="Instalar WinFsp"
+                                            Style="{StaticResource SecondaryButton}"
+                                            Padding="12,5"
+                                            FontSize="12"
+                                            Command="{Binding InstallWinFspCommand}"
+                                            Visibility="{Binding WinFspMissing, Converter={StaticResource BoolToVis}}" />
+                                    <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
+                                        <TextBlock Text="WinFsp: " FontWeight="SemiBold" />
+                                        <TextBlock Text="{Binding WinFspStatus}" Foreground="{StaticResource TextSecondaryBrush}" />
+                                    </StackPanel>
+                                </DockPanel>
+
+                                <DockPanel Margin="0,0,0,10">
+                                    <StackPanel DockPanel.Dock="Right"
+                                                Orientation="Horizontal"
+                                                Visibility="{Binding RcloneMissing, Converter={StaticResource BoolToVis}}">
+                                        <Button Content="Instalar via winget" Style="{StaticResource SecondaryButton}" Padding="10,5" FontSize="12" Command="{Binding InstallRcloneWingetCommand}" Margin="0,0,6,0" />
+                                        <Button Content="Baixar rclone portátil" Style="{StaticResource SecondaryButton}" Padding="10,5" FontSize="12" Command="{Binding InstallRclonePortableCommand}" />
+                                    </StackPanel>
+                                    <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
+                                        <TextBlock Text="rclone: " FontWeight="SemiBold" />
+                                        <TextBlock Text="{Binding RcloneStatus}" Foreground="{StaticResource TextSecondaryBrush}" TextTrimming="CharacterEllipsis" />
+                                    </StackPanel>
+                                </DockPanel>
+
+                                <TextBlock Text="{Binding DependencyOutput}"
+                                           Foreground="{StaticResource AmberBrush}"
+                                           FontSize="12"
+                                           TextWrapping="Wrap"
+                                           Margin="0,0,0,12"
+                                           Visibility="{Binding HasDependencyOutput, Converter={StaticResource BoolToVis}}" />
+
+                                <StackPanel Orientation="Horizontal" Margin="0,6,0,0">
+                                    <Button Content="Salvar" Style="{StaticResource PrimaryButton}" Command="{Binding SaveOptionsCommand}" Margin="0,0,10,0" />
+                                    <Button Content="Limpar cache local" Style="{StaticResource SecondaryButton}" Command="{Binding ClearLocalCacheCommand}" Margin="0,0,10,0" />
+                                    <Button Content="Verificar dependências" Style="{StaticResource SecondaryButton}" Command="{Binding RefreshDependenciesCommand}" />
+                                </StackPanel>
+                            </StackPanel>
+                        </Border>
+
+                        <!-- Card 2: Conta e dados -->
+                        <Border Style="{StaticResource CardBorder}" DataContext="{Binding Login}">
+                            <StackPanel>
+                                <DockPanel Margin="0,0,0,12">
+                                    <TextBlock Text="Conta e dados" FontSize="15.5" FontWeight="SemiBold" Foreground="{StaticResource VioletBrush}" VerticalAlignment="Center" />
+                                    <Button DockPanel.Dock="Right"
+                                            HorizontalAlignment="Right"
+                                            Content="my.telegram.org ↗"
+                                            Style="{StaticResource LinkButton}"
+                                            Command="{Binding OpenMyTelegramCommand}" />
+                                </DockPanel>
+
+                                <Grid Margin="0,0,0,14">
+                                    <Grid.ColumnDefinitions>
+                                        <ColumnDefinition Width="170" />
+                                        <ColumnDefinition Width="12" />
+                                        <ColumnDefinition Width="*" />
+                                    </Grid.ColumnDefinitions>
+
+                                    <StackPanel Grid.Column="0">
+                                        <TextBlock Text="API ID" FontSize="12" Foreground="{StaticResource TextSecondaryBrush}" Margin="0,0,0,5" />
+                                        <TextBox Text="{Binding ApiIdText, UpdateSourceTrigger=PropertyChanged}" Tag="API ID" />
+                                    </StackPanel>
+
+                                    <StackPanel Grid.Column="2">
+                                        <TextBlock Text="API Hash" FontSize="12" Foreground="{StaticResource TextSecondaryBrush}" Margin="0,0,0,5" />
+                                        <TextBox Text="{Binding ApiHash, UpdateSourceTrigger=PropertyChanged}" Tag="API Hash" />
+                                    </StackPanel>
+                                </Grid>
+
+                                <StackPanel Orientation="Horizontal">
+                                    <Button Content="Salvar credenciais" Style="{StaticResource SecondaryButton}" Command="{Binding SaveCredentialsCommand}" Margin="0,0,10,0" />
+                                    <Button Content="Entrar com outra conta / Sair" Style="{StaticResource SecondaryButton}" Command="{Binding LogoutCommand}" />
+                                </StackPanel>
+                            </StackPanel>
+                        </Border>
+                    </StackPanel>
+                </ScrollViewer>
+
+                <!-- SEÇÃO 4: REGISTRO -->
+                <Grid Visibility="{Binding IsRegistroSelected, Converter={StaticResource BoolToVis}}">
+                    <Grid.RowDefinitions>
+                        <RowDefinition Height="Auto" />
+                        <RowDefinition Height="*" />
+                    </Grid.RowDefinitions>
+
+                    <DockPanel Grid.Row="0" Margin="0,0,0,16">
+                        <TextBlock Text="Registro" FontSize="28" FontWeight="Bold" VerticalAlignment="Center" />
+                        <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" HorizontalAlignment="Right" VerticalAlignment="Center">
+                            <Button Content="Copiar" Style="{StaticResource SecondaryButton}" Command="{Binding CopyLogsCommand}" Margin="0,0,8,0" />
+                            <Button Content="Limpar" Style="{StaticResource SecondaryButton}" Command="{Binding ClearLogsCommand}" />
+                        </StackPanel>
+                    </DockPanel>
+
+                    <Border Grid.Row="1"
+                            Background="{StaticResource InputBgBrush}"
+                            BorderBrush="{StaticResource CardBorderBrush}"
+                            BorderThickness="1"
+                            CornerRadius="12"
+                            Padding="10">
+                        <ListBox x:Name="LogListBox"
+                                 ItemsSource="{Binding LogLines}"
+                                 Background="Transparent"
+                                 BorderThickness="0"
+                                 Foreground="#D4D0E8"
+                                 FontFamily="Consolas"
+                                 FontSize="12.5"
+                                 ScrollViewer.HorizontalScrollBarVisibility="Auto">
+                            <ListBox.ItemContainerStyle>
+                                <Style TargetType="ListBoxItem">
+                                    <Setter Property="Background" Value="Transparent" />
+                                    <Setter Property="Padding" Value="4,2" />
+                                    <Setter Property="Template">
+                                        <Setter.Value>
+                                            <ControlTemplate TargetType="ListBoxItem">
+                                                <Border Background="{TemplateBinding Background}" Padding="{TemplateBinding Padding}">
+                                                    <ContentPresenter />
+                                                </Border>
+                                            </ControlTemplate>
+                                        </Setter.Value>
+                                    </Setter>
+                                </Style>
+                            </ListBox.ItemContainerStyle>
+                        </ListBox>
+                    </Border>
+                </Grid>
+            </Grid>
+
+            <!-- Barra discreta de status no rodapé -->
+            <TextBlock Grid.Row="1"
+                       Text="{Binding StatusMessage}"
+                       FontSize="12"
+                       Foreground="{StaticResource TextSecondaryBrush}"
+                       TextTrimming="CharacterEllipsis"
+                       Margin="2,12,0,0" />
+        </Grid>
+    </Grid>
+</Window>

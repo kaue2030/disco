@@ -1,0 +1,32 @@
+# Build .NET
+bin/
+obj/
+*.user
+*.suo
+*.userosscache
+*.sln.docstates
+.vs/
+.vscode/
+.idea/
+TestResults/
+
+# Pacotes compilados / portáteis (publicados em GitHub Releases)
+dist/
+*.zip
+*.exe
+*.msi
+*.pdb
+
+# Dados pessoais, credenciais DPAPI, sessões e caches locais (NUNCA versionar)
+dados/
+/config/
+/staging/
+/cache/
+/logs/
+*.dpapi
+*.session
+*.log
+*.tmp
+portable.mode
+settings.json
+index.json
