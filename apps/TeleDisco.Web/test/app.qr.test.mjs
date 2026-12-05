@@ -1,5 +1,5 @@
-// Smoke test do fluxo QR: sem credenciais configuradas, o login demo
-// completa automaticamente após gerar o QR Code (sem 2FA).
+// Smoke test do fluxo QR: o QR é de demonstração e o login demo sempre
+// completa sozinho após a simulação de leitura (sem 2FA).
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { JSDOM } from 'jsdom';
@@ -86,19 +86,14 @@ test('fluxo QR: gerar QR Code → login demo → unidade + navegação completa'
   assert.ok(qrImage, 'QR Code renderizado como <img>');
   assert.match(qrImage.src, /^data:image\/png;base64,/);
 
-  // Demo com credenciais salvas pede 2FA; preencher e confirmar.
-  const twoFactorInput = container.querySelector('#qr-2fa');
-  assert.ok(twoFactorInput, 'campo 2FA visível');
+  // Aviso claro de que o QR é de demonstração.
+  assert.match(container.textContent, /QR Code de demonstração/);
+  assert.match(container.textContent, /não é reconhecido pelo app do Telegram/);
+
+  // Sem campo 2FA: o login demo sempre conclui sozinho (simulação de leitura).
+  assert.equal(container.querySelector('#qr-2fa'), null);
   await act2(async () => {
-    const setter = Object.getOwnPropertyDescriptor(window.HTMLInputElement.prototype, 'value').set;
-    setter.call(twoFactorInput, 'senha-demo');
-    twoFactorInput.dispatchEvent(new dom.window.Event('input', { bubbles: true }));
-  });
-  await act2(async () => {
-    clickText(container, 'button', 'Confirmar 2FA');
-  });
-  await act2(async () => {
-    await wait(1200);
+    await wait(3800);
   });
 
   const text = container.textContent;

@@ -19,8 +19,6 @@ export default function LoginScreen() {
   const [qrDataUrl, setQrDataUrl] = useState('');
   const [qrHint, setQrHint] = useState('Escaneie com a câmera do Telegram no celular.');
   const [qrStep, setQrStep] = useState('idle');
-  const [twoFactor, setTwoFactor] = useState('');
-  const [show2fa, setShow2fa] = useState(false);
 
   const [phone, setPhone] = useState('');
   const [code, setCode] = useState('');
@@ -93,39 +91,23 @@ export default function LoginScreen() {
     setFormMessage('Aguardando leitura do QR Code no celular...');
     setStatus('Aguardando leitura do QR Code no celular...');
 
-    const demoNeeds2fa = Boolean(settings.apiId);
-    setQrStep(demoNeeds2fa ? 'waiting-2fa' : 'waiting-scan');
-    if (demoNeeds2fa) {
-      setShow2fa(true);
-      setFormMessage('Sua conta exige senha de Verificação em Duas Etapas (2FA). Informe abaixo e confirme.');
-    } else {
+    // Demo: o QR é um token fictício (não é reconhecido pelo app do Telegram).
+    // A "leitura" é simulada e o login demo sempre conclui sozinho.
+    setQrStep('waiting-scan');
+    schedule(() => {
+      setQrStep('scanned');
+      setFormMessage('QR Code lido (simulação)! Concluindo login com a conta demo...');
       schedule(() => {
-        setQrStep('scanned');
-        setFormMessage('QR Code lido pelo celular! Concluindo login com a conta demo...');
-        schedule(() => {
-          addLog('Login', 'Autenticação MTProto simulada com sucesso (WTelegramClient - demo).');
-          completeDemoLogin(CHANNEL_TITLE);
-        }, 900);
-      }, 2400);
-    }
+        addLog('Login', 'Autenticação MTProto simulada com sucesso (WTelegramClient - demo).');
+        completeDemoLogin(CHANNEL_TITLE);
+      }, 900);
+    }, 2400);
   };
 
   const confirmQr = () => {
     addLog('Login', 'Leitura do QR Code confirmada manualmente (QR simulado — demo).');
     addLog('Login', 'Autenticação MTProto simulada com sucesso (WTelegramClient - demo).');
     completeDemoLogin(CHANNEL_TITLE);
-  };
-
-  const submit2fa = () => {
-    if (twoFactor.trim().length < 3) {
-      setFormMessage('Digite sua senha de Verificação em Duas Etapas (2FA).');
-      return;
-    }
-    addLog('Login', `password=${twoFactor.trim()} (mascarado pelo LogSanitizer)`);
-    setShow2fa(false);
-    setQrStep('done');
-    setFormMessage('Senha 2FA validada. Conectando à conta demo...');
-    schedule(() => completeDemoLogin(CHANNEL_TITLE), 600);
   };
 
   // -------------------------------------------------------------
@@ -169,7 +151,6 @@ export default function LoginScreen() {
   };
 
   const qrBusy = qrStep === 'generating' || qrStep === 'waiting-scan' || qrStep === 'scanned';
-  const qrCanConfirm = qrStep === 'waiting-scan';
 
   return (
     <div className="login-screen" style={{ maxWidth: 720 }}>
@@ -268,6 +249,11 @@ export default function LoginScreen() {
 
       {mode === 'qr' && (
         <div className="card">
+          <div className="demo-notice" role="note">
+            <strong>QR Code de demonstração.</strong> Ele codifica um token fictício
+            <code>tg://login?token=…</code> e <strong>não é reconhecido pelo app do Telegram</strong>.
+            A leitura é simulada aqui e o login demo conclui sozinho em ~3 segundos.
+          </div>
           <div className="qr-layout">
             <div className="qr-column">
               <div className="qr-box">
@@ -284,9 +270,9 @@ export default function LoginScreen() {
               <button type="button" className="btn btn-primary btn-block" onClick={generateQr} disabled={qrBusy}>
                 {qrBusy ? 'Gerando...' : 'Gerar QR Code'}
               </button>
-              {qrStep === 'waiting-scan' && (
+              {(qrStep === 'waiting-scan' || qrStep === 'idle') && (
                 <button type="button" className="btn btn-secondary btn-block" onClick={confirmQr}>
-                  Simular leitura (demo)
+                  Entrar na conta demo
                 </button>
               )}
             </div>
@@ -306,28 +292,6 @@ export default function LoginScreen() {
                 <span>Aponte a câmera para o QR Code ao lado.</span>
               </div>
               <p className="qr-hint">{qrHint}</p>
-
-              {show2fa && (
-                <div className="qr-2fa">
-                  <label className="field-label amber" htmlFor="qr-2fa">
-                    Senha da Verificação em Duas Etapas (2FA)
-                  </label>
-                  <div className="inline-action">
-                    <input
-                      id="qr-2fa"
-                      className="input"
-                      type="password"
-                      placeholder="Sua senha 2FA"
-                      value={twoFactor}
-                      onChange={(event) => setTwoFactor(event.target.value)}
-                      onKeyDown={(event) => event.key === 'Enter' && submit2fa()}
-                    />
-                    <button type="button" className="btn btn-primary" onClick={submit2fa}>
-                      Confirmar 2FA
-                    </button>
-                  </div>
-                </div>
-              )}
             </div>
           </div>
         </div>
@@ -335,6 +299,10 @@ export default function LoginScreen() {
 
       {mode === 'phone' && (
         <div className="card">
+          <div className="demo-notice" role="note" style={{ marginBottom: 14 }}>
+            <strong>Login simulado.</strong> Nenhum código é enviado ao Telegram: qualquer número com 10+ dígitos
+            e qualquer código com 4+ dígitos entram na conta demo.
+          </div>
           <h2 className="card-title" style={{ fontSize: 16, marginBottom: 12 }}>
             Seu número
           </h2>

@@ -70,8 +70,9 @@ npm test
 1. Abra o app: a tela **Entrar no Telegram** aparece.
 2. **Configure API ID/Hash** com valores de teste (ex.: `12345678` / 32 hex) e clique **Salvar**.
    - `my.telegram.org` abre em nova aba, mas nenhuma credencial sai do navegador.
-3. **QR Code** → **Gerar QR Code** (QR real, token `tg://…` sanitizado no log) → **Confirmar 2FA**
-   (se houver credenciais salvas) ou aguardar a simulação de leitura.
+3. **QR Code** → **Gerar QR Code**. O QR é **de demonstração** (token `tg://login?token=…` fictício):
+   o app do Telegram **não o reconhece** — a tela avisa isso e o login demo conclui sozinho em ~3 s
+   (ou clique em **Entrar na conta demo** para entrar na hora).
    **Telefone** → número com DDD → **Enviar código** → qualquer código de 4+ dígitos → **Confirmar código**.
 4. Com o login, o canal `Armazenamento` é "criado" e a unidade **`T:` de 1 PB** é montada automaticamente.
 5. Em **Sincronizar** use o *explorador demo*: arraste arquivos, crie pasta, renomeie (✏️), mova (📂),
