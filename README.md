@@ -163,6 +163,14 @@ powershell -ExecutionPolicy Bypass -File .\publish-portable.ps1
 
 ---
 
+## Análise e ideias de evolução
+
+Análise técnica do motor (estado real, lacunas verificadas no código) e propostas priorizadas — incluindo o
+que seria **único** frente a outros "Telegram como drive" (Time Machine por revisões, cifrado E2E real,
+verificação Merkle/anti-bit-rot, relay P2P em LAN): [`docs/IDEAS.md`](docs/IDEAS.md).
+
+---
+
 ## Licença
 
 Distribuído sob a licença **MIT**. Veja [LICENSE](LICENSE) para mais detalhes.
