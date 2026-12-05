@@ -83,6 +83,22 @@ teledisco/
 
 ---
 
+## Recreação Web (demo funcional)
+
+Além do app desktop, o repositório inclui uma **recreação web funcional** da interface e dos fluxos do TeleDisco
+em [`apps/TeleDisco.Web`](apps/TeleDisco.Web/README.md): React + Vite, tema *Obsidian Violet & Amber Gold* idêntico,
+login QR/Telefone, unidade `T:` de 1 PB, fila de transferências com `FLOOD_WAIT`, lixeira segura, opções e registro
+sanitizado — 100% no navegador (demo, **sem conexão real com o Telegram**), com 20 testes automatizados.
+
+```bash
+cd apps/TeleDisco.Web
+npm install
+npm run dev      # preview em http://localhost:5173
+npm test         # 20 testes (domínio + smoke tests de UI)
+```
+
+---
+
 ## Como Usar (Versão Portátil)
 
 1. Baixe e extraia **`TeleDisco-Portatil.zip`** em qualquer pasta com permissão de escrita (ex.: `C:\TeleDisco` ou pendrive).
