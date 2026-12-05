@@ -6,7 +6,7 @@ import path from 'node:path';
 import http from 'node:http';
 
 // Isola o bridge num HOME temporário antes de importar os módulos.
-const tmpHome = fs.mkdtempSync(path.join(os.tmpdir(), 'teledisco-bridge-test-'));
+const tmpHome = fs.mkdtempSync(path.join(os.tmpdir(), `teledisco-bridge-${process.pid}-`));
 process.env.TELEDISCO_HOME = tmpHome;
 
 const { paths, writeJSON, readJSON, ensureDirs } = await import('../src/paths.mjs');

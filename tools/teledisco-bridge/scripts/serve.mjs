@@ -36,7 +36,7 @@ const index = loadIndex();
 
 const auth = newAuth();
 const log = (message) => process.stdout.write(`[webdav] ${message}\n`);
-const { url } = await startWebDav({ auth, client, channel: client ? entity : null, port, log });
+const { url, cinemaUrl, cinemaAuth } = await startWebDav({ auth, client, channel: client ? entity : null, port, log });
 
 process.stdout.write(`
 TeleDisco Bridge — WebDAV ativo
@@ -46,6 +46,9 @@ TeleDisco Bridge — WebDAV ativo
   URL       : ${url}/
   Usuário   : ${auth.username}
   Senha     : ${auth.password}
+  Cinema    : ${url}/__cinema/  (mesmas credenciais)
+  Cinema alt: ${cinemaUrl}/  (usuário ${cinemaAuth.username})
+  Senha alt : ${cinemaAuth.password}
   PID       : ${process.pid}
 
 Conectar:
@@ -54,6 +57,7 @@ Conectar:
   • Windows: Este Computador → Mapear unidade de rede → ${url}  (ative o serviço "WebClient")
 
 Credenciais desta execução ficam em ${paths().webdav} (modo 600).
+Player do Cinema: ${url}/__cinema/  ·  Streaming real por HTTP Range (Telegram).
 Ctrl+C encerra e desconecta a sessão.
 `);
 

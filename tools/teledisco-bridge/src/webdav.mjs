@@ -10,6 +10,8 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { paths, readJSON, writeJSON } from './paths.mjs';
 import { loadIndex, saveIndex, ensureStorageChannel, publishIndexSnapshot } from './storage.mjs';
+import { createCinemaServer, newCinemaAuth } from './cinema.mjs';
+import { createVideoStreamHandler, listVideos } from './stream.mjs';
 
 const XML = '<?xml version="1.0" encoding="utf-8"?>';
 
@@ -147,7 +149,12 @@ function unauthorized(res) {
  * @param {object}  [options.client]   gramJS conectado (para upload/download reais)
  * @param {object}  [options.channel]  entidade do canal privado
  */
-export function createWebDavServer({ auth, client = null, channel = null, log = () => {} }) {
+export function createWebDavServer({ auth, client = null, channel = null, log = () => {}, cinemaUrl = null }) {
+  const options = { cinemaUrl };
+  // O streaming também é servido pelo próprio WebDAV (/__cinema/stream/...).
+  // Motivo: o <video> não envia Basic Auth para outro host:porta; ficando na mesma
+  // origem, o navegador reaproveita a credencial da página e o Range funciona.
+  const streamHandler = client && channel ? createVideoStreamHandler({ client, channel, log }) : null;
   const server = http.createServer(async (req, res) => {
     try {
       // Segurança igual ao C#: rejeita Origin (CSRF/DNS rebinding) e exige Basic Auth.
@@ -169,6 +176,46 @@ export function createWebDavServer({ auth, client = null, channel = null, log = 
       const url = normalizePathname(req.url || '/');
       const method = (req.method || 'GET').toUpperCase();
       const index = loadIndex();
+
+      if (url.startsWith('/__cinema')) {
+        const target = options.cinemaUrl;
+        const suffix = url.replace('/__cinema', '') || '/';
+        // Página, API e stream são servidos AQUI (mesma origem/credenciais do WebDAV).
+        // O servidor Cinema interno continua existindo como alternativa direta.
+        if (suffix === '/' || suffix === '') {
+          const { renderCinemaPage } = await import('./cinema.mjs');
+          const html = renderCinemaPage(listVideos(), { streamBase: '/__cinema' });
+          res.writeHead(200, { 'Content-Type': 'text/html; charset=utf-8', 'Cache-Control': 'no-store' });
+          res.end(html);
+          return;
+        }
+        if (suffix === '/api/videos' && method === 'GET') {
+          res.writeHead(200, { 'Content-Type': 'application/json; charset=utf-8', 'Cache-Control': 'no-store' });
+          res.end(JSON.stringify({ videos: listVideos(), streaming: Boolean(streamHandler) }));
+          return;
+        }
+        if (suffix.startsWith('/stream/')) {
+          if (!streamHandler) {
+            send(res, 501, 'Streaming indisponível: suba com conexão ao Telegram.');
+            return;
+          }
+          const videoPath = suffix.slice('/stream'.length);
+          const entry = (index.files || []).find((file) => file.path === videoPath);
+          if (!entry) {
+            send(res, 404, 'Vídeo não encontrado no índice.');
+            return;
+          }
+          await streamHandler(req, res, entry);
+          return;
+        }
+        if (!target) {
+          send(res, 404, 'Not found');
+          return;
+        }
+        res.writeHead(302, { Location: `${target}${suffix}` });
+        res.end();
+        return;
+      }
 
       if (method === 'OPTIONS') {
         res.writeHead(200, {
@@ -305,17 +352,42 @@ export function newAuth() {
   };
 }
 
-export function startWebDav({ auth, client, channel, port = 0, host = '127.0.0.1', log }) {
-  return new Promise((resolve, reject) => {
-    const server = createWebDavServer({ auth, client, channel, log });
-    server.once('error', reject);
-    server.listen(port, host, () => {
-      const address = server.address();
-      const info = { url: `http://${host}:${address.port}`, port: address.port, host, auth, pid: process.pid, startedAt: Date.now() };
-      writeJSON(paths().webdav, info);
-      resolve({ server, ...info });
-    });
+/**
+ * Sobe WebDAV e, opcionalmente, o Cinema (servidor separado, porta própria).
+ * O WebDAV redireciona /__cinema/ para o Cinema (mesmas credenciais nesta execução).
+ */
+export async function startWebDav({ auth, client, channel, port = 0, host = '127.0.0.1', cinemaPort = 0, log = () => {} }) {
+  const cinemaAuth = newCinemaAuth();
+  const cinemaServer = createCinemaServer({ auth: cinemaAuth, client, channel, log });
+
+  // Escuta o Cinema primeiro para o WebDAV já conhecer a URL de redirecionamento.
+  await new Promise((resolve, reject) => {
+    cinemaServer.once('error', reject);
+    cinemaServer.listen(cinemaPort, host, resolve);
   });
+  const cinemaAddress = cinemaServer.address();
+  const cinemaUrl = `http://${host}:${cinemaAddress.port}`;
+
+  const server = createWebDavServer({ auth, client, channel, log, cinemaUrl });
+  await new Promise((resolve, reject) => {
+    server.once('error', reject);
+    server.listen(port, host, resolve);
+  });
+
+  const address = server.address();
+  const info = {
+    url: `http://${host}:${address.port}`,
+    port: address.port,
+    host,
+    auth,
+    cinemaUrl,
+    cinemaPort: cinemaAddress.port,
+    cinemaAuth,
+    pid: process.pid,
+    startedAt: Date.now(),
+  };
+  writeJSON(paths().webdav, info);
+  return { server, cinemaServer, ...info };
 }
 
 export { readJSON };

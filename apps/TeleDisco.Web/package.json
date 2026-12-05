@@ -8,7 +8,7 @@
     "dev": "vite --host 0.0.0.0",
     "build": "vite build",
     "preview": "vite preview --host 0.0.0.0",
-    "test": "node --test test/domain.test.mjs test/app.smoke.test.mjs test/app.qr.test.mjs"
+    "test": "node --test test/domain.test.mjs test/app.smoke.test.mjs test/app.qr.test.mjs test/app.cinema.test.mjs"
   },
   "dependencies": {
     "@fontsource/inter": "5.2.8",

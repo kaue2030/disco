@@ -1,7 +1,7 @@
 import Logo from './Logo.jsx';
 import { useDisco } from '../store.jsx';
 
-const SECTIONS = ['Unidade', 'Sincronizar', 'Opções', 'Registro'];
+const SECTIONS = ['Unidade', 'Sincronizar', 'Cinema', 'Opções', 'Registro'];
 
 export default function Sidebar() {
   const { section, setSection, isAuthenticated, account } = useDisco();

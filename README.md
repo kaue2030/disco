@@ -88,17 +88,22 @@ teledisco/
 Além do app desktop, o repositório inclui uma **recreação web funcional** da interface e dos fluxos do TeleDisco
 em [`apps/TeleDisco.Web`](apps/TeleDisco.Web/README.md): React + Vite, tema *Obsidian Violet & Amber Gold* idêntico,
 login QR/Telefone, unidade `T:` de 1 PB, fila de transferências com `FLOOD_WAIT`, lixeira segura, opções e registro
-sanitizado — 100% no navegador (demo, **sem conexão real com o Telegram**), com 20 testes automatizados.
+sanitizado e a seção **Cinema** (streaming da própria biblioteca) — 100% no navegador (demo, **sem conexão
+real com o Telegram**), com 22 testes automatizados.
 
 ```bash
 cd apps/TeleDisco.Web
 npm install
 npm run dev      # preview em http://localhost:5173
-npm test         # 20 testes (domínio + smoke tests de UI)
+npm test         # 22 testes (domínio + smoke tests de UI, incl. Cinema)
 ```
 
 > ⚠️ A demo web **não vincula sua conta**: o QR é fictício e o login é simulado. Veja
 > [Vincular sua conta real](#vincular-sua-conta-real-do-telegram).
+>
+> 🎬 A seção **Cinema** da demo reproduz vídeos soltos no navegador. Para streaming **real** do seu canal
+> (HTTP Range sobre o Telegram, sem baixar o arquivo inteiro), use o bridge:
+> [`tools/teledisco-bridge`](tools/teledisco-bridge/README.md#cinema--streaming-da-sua-própria-biblioteca).
 
 ---
 

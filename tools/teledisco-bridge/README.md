@@ -65,9 +65,45 @@ Tudo fica em `~/.config/teledisco-bridge/` (ou `TELEDISCO_HOME`):
 | `credentials.json` | `api_id` / `api_hash` | `600` |
 | `telegram.session` | sessão MTProto (StringSession) | `600` |
 | `channel.json` | id/título do canal privado | `600` |
-| `webdav.json` | URL, porta e Basic Auth da execução atual | `600` |
+| `webdav.json` | URL, porta e Basic Auth do WebDAV + `cinemaUrl`/`cinemaPort`/`cinemaAuth` | `600` |
 | `index.json` | índice dos arquivos (`path`, `size`, `messageId`) | `600` |
 | `staging/` | arquivos temporários de upload | `700` |
+
+## Cinema — streaming da sua própria biblioteca
+
+O `serve.mjs` sobe **dois** servidores: o WebDAV e o **Cinema** (streaming), e
+grava as URLs em `webdav.json` (`url`, `cinemaUrl`). O Cinema é uma seção
+separada da base, com player HTML5, e só lista vídeos **do seu índice**
+(canal privado "Armazenamento") — nada de canais de terceiros.
+
+```bash
+node scripts/serve.mjs          # imprime também a URL do Cinema
+```
+
+Abra no navegador:
+
+- `http://127.0.0.1:<porta>/__cinema/` → player servido pelo **WebDAV**
+  (reaproveita o usuário/senha do WebDAV; `<video>` na mesma origem).
+- `http://127.0.0.1:<cinemaPort>/` → player direto no servidor Cinema
+  (usuário `cinema`, senha em `webdav.json` → `cinemaAuth`).
+
+Rotas (ambas as portas):
+
+| Rota | Resposta |
+| --- | --- |
+| `GET /` | player (lista de vídeos + `<video controls>`) |
+| `GET /api/videos` | JSON `{videos, streaming}` |
+| `GET /stream/<caminho>` | `200` completo · `206` parcial com `Content-Range` · `416` range inválido · `404` fora do índice · `501` sem Telegram |
+| `HEAD /stream/<caminho>` | metadados (`Content-Length`, `Accept-Ranges: bytes`) |
+
+O streaming é **real**: cada pedido vira um `client.iterDownload` do Telegram
+com `offset`/`limit` (blocos de 1 MiB), então arrastar a barra do player pede
+só o trecho necessário. Extensões aceitas: mp4, mkv, webm, mov, avi, m4v, wmv,
+mpg/mpeg, ts.
+
+Proteções: escuta só em `127.0.0.1`, Basic Auth aleatório por execução
+(comparados com `timingSafeEqual`), `Origin` presente → `403`, índice
+revalidado a cada pedido (só o que está na sua base é servido).
 
 ## Montar como pasta de rede
 
@@ -109,5 +145,6 @@ Tudo fica em `~/.config/teledisco-bridge/` (ou `TELEDISCO_HOME`):
 ## Testes
 
 ```bash
-npm test   # 7 testes: paths/permissões, credenciais, WebDAV (auth, Origin, PROPFIND, GET/Range, PUT/DELETE)
+npm test   # 14 testes: paths/permissões, credenciais, WebDAV (auth, Origin,
+           # PROPFIND, GET/Range, PUT/DELETE) e Cinema (Range, player, 416, 401, 501)
 ```
