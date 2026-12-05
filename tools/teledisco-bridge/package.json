@@ -1,0 +1,24 @@
+{
+  "name": "teledisco-bridge",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "description": "Bridge MTProto real do TeleDisco (gramJS): vincula sua conta Telegram, cria o canal privado e expõe WebDAV 127.0.0.1.",
+  "bin": {
+    "teledisco-bridge": "./scripts/teledisco.mjs"
+  },
+  "scripts": {
+    "setup": "node scripts/setup.mjs",
+    "login": "node scripts/login.mjs",
+    "init-channel": "node scripts/init-channel.mjs",
+    "serve": "node scripts/serve.mjs",
+    "ls": "node scripts/ls.mjs",
+    "put": "node scripts/put.mjs",
+    "get": "node scripts/get.mjs",
+    "test": "node --test 'test/*.test.mjs'"
+  },
+  "dependencies": {
+    "big-integer": "1.6.52",
+    "telegram": "2.26.22"
+  }
+}

@@ -97,6 +97,21 @@ npm run dev      # preview em http://localhost:5173
 npm test         # 20 testes (domínio + smoke tests de UI)
 ```
 
+> ⚠️ A demo web **não vincula sua conta**: o QR é fictício e o login é simulado. Veja
+> [Vincular sua conta real](#vincular-sua-conta-real-do-telegram).
+
+---
+
+## Vincular sua conta real do Telegram
+
+A demo web **não** conecta no Telegram. Para vincular **sua conta de verdade** (`api_id` + `api_hash`):
+
+* **Linux/macOS/servidor:** use o **bridge MTProto real** em [`tools/teledisco-bridge`](tools/teledisco-bridge/README.md)
+  (`npm install` → `setup` → `login` → `init-channel` → `serve`), que cria o canal privado e expõe WebDAV em `127.0.0.1`.
+* **Windows com unidade `T:` nativa:** compile o app WPF (veja abaixo) e use **Configurar API ID/Hash → QR/Telefone**.
+
+Guia completo (passo a passo, segurança e solução de erros): [`docs/LINK-REAL-TELEGRAM.md`](docs/LINK-REAL-TELEGRAM.md).
+
 ---
 
 ## Como Usar (Versão Portátil)
